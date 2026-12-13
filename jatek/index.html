@@ -1,0 +1,88 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Csillagkő vidék</title>
+<meta name="claude:search" content="Csillagkő vidék: magyar nyelvű böngészős mini szerepjáték. Kőtörés kattintással, szintlépés, fegyverfejlesztés, gyógyital, parancsok. Sötét, éjszakai stílus.">
+<style>
+/* elrendezés: fent állapotsáv, balra a kő (aréna), jobbra bolt és napló; telefonon egymás alatt */
+:root{--bg:#e8ebf1;--panel:#fff;--fg:#1b2033;--dim:#59607a;--line:#c9cedc;--accent:#8a5a00;--hp:#b3333d;--xp:#2f6fb0;--display:'Grenze Gotisch',Georgia,serif;--body:'Alegreya Sans',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111526;--panel:#1a2038;--fg:#e9e6da;--dim:#9aa0b8;--line:#2e3656;--accent:#e8b64c;--hp:#e0606a;--xp:#63a8e8;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111526;--panel:#1a2038;--fg:#e9e6da;--dim:#9aa0b8;--line:#2e3656;--accent:#e8b64c;--hp:#e0606a;--xp:#63a8e8;color-scheme:dark}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--fg);font:16px/1.45 var(--body)}
+main{max-width:920px;margin:auto;padding-block:20px;padding-inline:16px;display:grid;gap:14px}
+h1{font:600 2.4rem/1 var(--display);margin:0;color:var(--accent)}h2{font:600 1.35rem var(--display);margin:0 0 8px}
+.grid{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}@media(max-width:700px){.grid{grid-template-columns:1fr}}
+section{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;min-width:0}
+.stats{display:flex;flex-wrap:wrap;gap:6px 18px;font-variant-numeric:tabular-nums}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin:3px 0 8px}.bar i{display:block;height:100%}
+button,select,input{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:8px 12px}
+button{cursor:pointer}button:hover{border-color:var(--accent)}:focus-visible{outline:2px solid var(--accent)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+#stone{display:block;width:220px;height:220px;margin:8px auto;border:0;padding:0;background:var(--c);clip-path:polygon(48% 2%,76% 14%,96% 44%,86% 82%,58% 98%,22% 90%,4% 58%,14% 22%);box-shadow:inset -30px -30px 40px #0007,inset 20px 20px 30px #fff4;touch-action:manipulation}
+#stone:active{transform:scale(.95)}
+#log{height:190px;overflow:auto;font-size:.95rem;color:var(--dim);margin-bottom:8px}#cmd{flex:1;min-width:0}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;700&family=Grenze+Gotisch:wght@600&display=swap">
+<main>
+<h1>Csillagkő vidék</h1>
+<section><div class="stats" id="stats"></div>
+Életerő<div class="bar"><i id="hp" style="background:var(--hp)"></i></div>
+Tapasztalat<div class="bar"><i id="xp" style="background:var(--xp)"></i></div></section>
+<div class="grid">
+<section><h2 id="sname"></h2><select id="pick" aria-label="Kő választása"></select>
+<button id="stone" aria-label="Kő ütése"></button><div class="bar"><i id="shp" style="background:var(--accent)"></i></div><div id="sinfo"></div></section>
+<div style="display:grid;gap:14px;min-width:0">
+<section><h2>Kovács és patika</h2><div class="row"><button id="up"></button><button id="arm"></button><button id="pot"></button><button id="drink"></button></div></section>
+<section><h2>Napló</h2><div id="log" aria-live="polite"></div><form id="f" class="row"><input id="cmd" placeholder="/segitseg" aria-label="Parancs"><button>Küldés</button></form></section>
+</div></div>
+</main>
+<script src="plugins.js"></script>
+<script>
+const $=id=>document.getElementById(id), KEY="csillagko";
+const fresh=()=>({level:1,xp:0,gold:0,hp:100,weapon:0,armor:0,potions:3,stone:0,broken:0});
+let g=fresh();
+try{Object.assign(g,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+const maxHp=()=>100+(g.level-1)*18, need=()=>Math.round(50*Math.pow(g.level,1.6)), dmg=()=>Math.round((5+g.level*2)*(1+g.weapon*.35));
+const upCost=n=>Math.round(80*Math.pow(1.7,n)), chance=n=>Math.max(30,100-n*9);
+let left;
+const api={save(){try{localStorage.setItem(KEY,JSON.stringify(g))}catch(e){}},
+log(t){const p=document.createElement("div");p.textContent=t;$("log").append(p);$("log").scrollTop=1e9}};
+function run(ev,...a){for(const p of window.PLUGINS||[]){try{p[ev]&&p[ev](g,api,...a)}catch(e){api.log("Plugin hiba ("+p.name+"): "+e.message)}}}
+const stone=()=>STONES[g.stone]||STONES[0];
+function draw(){
+ const s=stone();
+ $("stats").textContent="";for(const t of["Szint "+g.level,g.gold+" tallér","Sebzés "+dmg(),"Fegyver +"+g.weapon,"Páncél +"+g.armor,"Feltört kövek "+g.broken]){const e=document.createElement("b");e.textContent=t;$("stats").append(e)}
+ $("hp").style.width=Math.min(100,100*g.hp/maxHp())+"%";$("xp").style.width=Math.min(100,100*g.xp/need())+"%";
+ $("sname").textContent=s.name;$("stone").style.setProperty("--c",s.color);
+ $("shp").style.width=100*left/s.hp+"%";$("sinfo").textContent="Kő: "+left+" / "+s.hp+" · Te: "+g.hp+" / "+maxHp();
+ $("pick").replaceChildren(...STONES.map((x,i)=>{const o=new Option(x.name+" ("+x.level+". szint)",i);o.disabled=g.level<x.level;return o}));$("pick").value=g.stone;
+ const up=(n,l)=>n>=9?l+" +9 (kész)":l+" fejlesztése: "+upCost(n)+" tallér, "+chance(n)+"%";
+ $("up").textContent=up(g.weapon,"Fegyver");$("arm").textContent=up(g.armor,"Páncél");
+ $("pot").textContent="Gyógyital vétele: 60";$("drink").textContent="Ivás ("+g.potions+")";
+}
+function hit(){
+ const s=stone();let d=Math.round(dmg()*(.85+Math.random()*.3));
+ if(Math.random()<.1){d*=2;api.log("Kritikus találat: "+d)}
+ left=Math.max(0,left-d);
+ if(!left){g.gold+=s.gold;g.xp+=s.xp;g.broken++;api.log(s.name+" feltörve: +"+s.xp+" tapasztalat, +"+s.gold+" tallér.");
+  if(Math.random()<.3){g.potions++;api.log("Találtál egy gyógyitalt.")}
+  run("onStoneBroken",s);
+  while(g.xp>=need()){g.xp-=need();g.level++;g.hp=maxHp();api.log("Szintet léptél: "+g.level+".");run("onLevelUp")}
+  left=s.hp;
+ }else if(Math.random()<.5){
+  g.hp-=Math.max(1,Math.round(s.hit*(1-g.armor*.07)));
+  if(g.hp<=0){const lost=Math.round(g.gold*.1);g.gold-=lost;g.hp=maxHp();left=s.hp;api.log("Elestél. Elvesztettél "+lost+" tallért.")}
+ }
+ api.save();draw();
+}
+function upgrade(k,l){const n=g[k];if(n>=9)return;if(g.gold<upCost(n))return api.log("Nincs elég tallérod.");
+ g.gold-=upCost(n);if(Math.random()*100<chance(n)){g[k]++;api.log(l+" sikeresen fejlesztve: +"+g[k])}else{if(n>=5)g[k]--;api.log("A fejlesztés nem sikerült"+(n>=5?", egy szintet romlott.":"."))}}
+const act=fn=>()=>{fn();api.save();draw()};
+$("stone").onclick=hit;
+$("up").onclick=act(()=>upgrade("weapon","Fegyver"));$("arm").onclick=act(()=>upgrade("armor","Páncél"));
+$("pot").onclick=act(()=>{if(g.gold<60)return api.log("Nincs elég tallérod.");g.gold-=60;g.potions++});
+$("drink").onclick=act(()=>{if(!g.potions)return api.log("Nincs gyógyitalod.");g.potions--;g.hp=Math.min(maxHp(),g.hp+Math.round(maxHp()*.5))});
+$("pick").onchange=e=>{g.stone=+e.target.value;left=stone().hp;api.save();draw()};
+$("f").onsubmit=e=>{e.preventDefault();const c=$("cmd").value.trim().toLowerCase();$("cmd").value="";if(!c)return;
+ const all=Object.assign({"/segitseg":()=>api.log("Parancsok: "+Object.keys(all).join(", ")),"/ujra":()=>{g=fresh();left=stone().hp;api.log("Új karakter indult.")}},...(window.PLUGINS||[]).map(p=>p.commands||{}));
+ if(!all[c])return api.log("Nincs ilyen parancs: "+c);try{all[c](g,api)}catch(err){api.log("Plugin hiba: "+err.message)}api.save();draw()};
+left=stone().hp;run("onStart");draw();
+</script>
