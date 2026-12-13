@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
     <PropertyGroup>
         <OutputType>Exe</OutputType>
@@ -23,6 +23,7 @@
     <ItemGroup>
         <ProjectReference Include="..\..\Libraries\Auth.Server\Auth.Server.csproj"/>
         <ProjectReference Include="..\..\Libraries\Game.Server\Game.Server.csproj"/>
+        <ProjectReference Include="..\..\Plugins\Metin2Mester.Plugins.csproj"/>
     </ItemGroup>
 
     <ItemGroup>

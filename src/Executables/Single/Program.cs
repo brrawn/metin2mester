@@ -1,4 +1,4 @@
-﻿using CommandLine;
+using CommandLine;
 using Core.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -64,6 +64,10 @@ await Parser.Default.ParseArguments<SingleRunArgs>(args)
         var accountDb = serviceScope.ServiceProvider.GetRequiredService<AuthDbContext>();
         await gameDb.Database.MigrateAsync();
         await accountDb.Database.MigrateAsync();
+
+        // Metin2Mester pluginok regisztralasa (src/Plugins)
+        host.Services.GetRequiredService<ICommandManager>()
+            .Register("Metin2Mester.Plugins", typeof(Metin2Mester.Plugins.MesterCommand).Assembly);
 
         await host.RunAsync();
     });

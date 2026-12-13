@@ -1,0 +1,26 @@
+name: Metin2Mester build
+
+on:
+  push:
+    paths: ['src/**', '.github/workflows/metin2mester.yml']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        rid: [win-x64, linux-x64]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: src/global.json
+      - name: Publish
+        run: dotnet publish src/Executables/Single -c Release -r ${{ matrix.rid }} --self-contained -p:PublishSingleFile=true -o out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: metin2mester-${{ matrix.rid }}
+          path: out
